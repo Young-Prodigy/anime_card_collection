@@ -1,0 +1,977 @@
+-- Anime Card Collection \\ ----
+
+------------------------------------------------------------
+--/////////////////////////GUI\\\\\\\\\\\\\\\\\\\\\\\\\\\\--
+------------------------------------------------------------ 
+
+local Conversions = require(game:GetService("ReplicatedStorage").Modules.Utils.Conversions)
+local suffixes = require(game:GetService("ReplicatedStorage").Modules.Utils.Conversions.Suffixes)
+
+local suffixLookup = {}
+for i, suffix in ipairs(suffixes) do
+	suffixLookup[suffix:lower()] = i
+end
+
+Conversions.BigNumToNumber = function(value)
+	value = tostring(value)
+	value = value:gsub("%s+", "")
+	value = value:gsub("%$", "")
+	value = value:gsub(",", "")
+
+	local isNegative = value:sub(1,1) == "-"
+	if isNegative then
+		value = value:sub(2)
+	end
+
+    local numberPart, suffix = value:match("^([%d%.]+)([a-zA-Z]*)$")
+	if not numberPart then
+		return tonumber(value) or 0
+	end
+
+	local number = tonumber(numberPart)
+	if not number then
+		return 0
+	end
+
+	suffix = suffix:lower()
+	local index = suffixLookup[suffix]
+
+	if not index then
+		return isNegative and -number or number
+	end
+
+	local multiplier = 10^(3 * (index - 1))
+	local result = number * multiplier
+
+	return isNegative and -result or result
+end
+
+-- print(Conversions.BigNumToNumber("$1.1K"))
+-- print(Conversions.BigNumToNumber("-$5M"))
+-- print(Conversions.BigNumToNumber("$1,200K"))
+-- print(Conversions.BigNumToNumber("1k"))
+
+local Rayfield = loadstring(game:HttpGetAsync("https://sirius.menu/rayfield"))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "Anime Card Collection",
+   Icon = 0, -- int or string from Icons library
+   LoadingTitle = "Anime Card Collection",
+   LoadingSubtitle = "by Your Name",
+   Theme = "Default", -- Check https://docs.sirius.menu/rayfield/appearance/themes for more themes
+   DisableRayfieldPrompts = false,
+   DisableBuildWarnings = false,
+   ConfigurationSaving = {
+      Enabled = true,
+      FolderName = nil, -- Create a folder when the config is loaded
+      FileName = "AnimeConfig"
+   },
+   KeySystem = false,
+})
+
+local AutoFarm = Window:CreateTab("Autofarm", 0)
+local GradingTab = Window:CreateTab("Grading", 0)
+local UpgradeTab = Window:CreateTab("Upgrades", 0)
+local TowerTab = Window:CreateTab("Tower", 0)
+local EasterTab = Window:CreateTab("Easter", 0)
+
+local TweenService = game:GetService("TweenService")
+local CardRemote = game:GetService("ReplicatedStorage").Remotes.Card
+local CardConfigModule = require(game:GetService("ReplicatedStorage").Modules.Config.Core.CardConfig)
+local CardOpening = require(game:GetService("ReplicatedStorage").Client.UI.CardHandler.CardOpening)
+local TowerHandler = require(game:GetService("ReplicatedStorage").Client.UI.TowerHandler)
+local TowerConfig = require(game:GetService("ReplicatedStorage").Modules.Config.Core.TowerConfig)
+local GradeHandler = require(game:GetService("ReplicatedStorage").Client.UI.GradeHandler)
+
+function DataModule()
+    return debug.getupvalues(GradeHandler.Init)[1] -- ReplicatedData.ReplicatedData
+end
+
+function GetPlot()
+    return tostring(game.Players.LocalPlayer:GetAttribute("Plot"))
+end
+
+if not getgenv().OldOpeningAnimation then
+    getgenv().OldOpeningAnimation = CardOpening.OpenCard
+end
+
+if not getgenv().FastTower then
+    getgenv().FastTower = TowerHandler.Attack
+    getgenv().UpdateFasterTower = TowerHandler.UpdateFasterTower
+end
+
+TowerHandler.UpdateFasterTower = function() return end
+
+TowerTab:CreateToggle({
+   Name = "Auto Battle",
+   CurrentValue = false,
+   Flag = "AutoBattle",
+   Callback = function(t)
+    AutoBattle = t
+    if AutoBattle then
+        TowerHandler.Attack = function(v81, v82)
+            local v83 = 0.075
+            local v84 = 0.1
+            local v85 = 0.125
+            local v86 = 0.1
+            v15.VS.Visible = false
+            local v87 = tonumber(v81)
+            local v88 = tonumber(v82)
+            local v89 = v87 / v30
+            local v90 = math.clamp(v89, 0, 1)
+            local v91 = v88 / v31
+            local v92 = math.clamp(v91, 0, 1)
+            v2:Create(v15.Player, TweenInfo.new(v83, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                ["Position"] = UDim2.fromScale(0.4, 0.529)
+            }):Play()
+            v2:Create(v15.Enemy, TweenInfo.new(v83, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                ["Position"] = UDim2.fromScale(0.6, 0.529)
+            }):Play()
+            task.wait(v83)
+            v15.Player.Whiteout.BackgroundTransparency = 0
+            v15.Enemy.Whiteout.BackgroundTransparency = 0
+            v15.Player.Whiteout.Visible = true
+            v15.Enemy.Whiteout.Visible = true
+            v2:Create(v15.Player.Whiteout, TweenInfo.new(v84, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut), {
+                ["BackgroundTransparency"] = 1
+            }):Play()
+            v2:Create(v15.Enemy.Whiteout, TweenInfo.new(v84, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut), {
+                ["BackgroundTransparency"] = 1
+            }):Play()
+            v2:Create(v15.Player, TweenInfo.new(v84, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                ["Position"] = UDim2.fromScale(0.3, 0.529)
+            }):Play()
+            v2:Create(v15.Enemy, TweenInfo.new(v84, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+                ["Position"] = UDim2.fromScale(0.7, 0.529)
+            }):Play()
+            if v25 ~= true then
+                v3.Assets.Sounds.Tower.Clash:Play()
+            end
+            task.wait(v84)
+            v15.Player.Whiteout.Visible = false
+            v15.Enemy.Whiteout.Visible = false
+            v15.Player.Health.Bar.Size = UDim2.fromScale(v90, 1)
+            v15.Enemy.Health.Bar.Size = UDim2.fromScale(v92, 1)
+            local v93 = v8.Conversions.Abbreviate(math.max(v87, 0), 2)
+            local v94 = v8.Conversions.Abbreviate(math.max(v88, 0), 2)
+            v15.Player.Health.HealthDisplay.Text = ("%*/%*"):format(v93, (v8.Conversions.Abbreviate(v30, 2)))
+            v15.Enemy.Health.HealthDisplay.Text = ("%*/%*"):format(v94, (v8.Conversions.Abbreviate(v31, 2)))
+            task.delay(v85, function()
+                v2:Create(v15.Player.Health.Back, TweenInfo.new(v83, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut), {
+                    ["Size"] = UDim2.fromScale(v90, 1)
+                }):Play()
+                v2:Create(v15.Enemy.Health.Back, TweenInfo.new(v83, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut), {
+                    ["Size"] = UDim2.fromScale(v92, 1)
+                }):Play()
+                if 9e9+9e9 <= 0 and v25 ~= true then
+                    v3.Assets.Sounds.Tower.PlayerDefeated:Play()
+                end
+                if v92 <= 0 and v25 ~= true then
+                    v3.Assets.Sounds.Tower.EnemyDefeated:Play()
+                end
+                task.wait(v86)
+                v37:FireServer("AttackDone")
+            end)
+        end
+    else
+        TowerHandler.Attack = getgenv().FastTower
+    end
+   end
+})
+
+local v1 = game:GetService("Players")
+local v2 = game:GetService("TweenService")
+local v3 = game:GetService("ReplicatedStorage")
+require(v3.Modules.GameUtils.Types)
+local v4 = require(v3.Modules.Config.Core.CardConfig)
+local v5 = require(v3.Modules.Config.Core.TowerConfig)
+local v6 = require(v3.Modules.GameUtils.Configuration)
+local v7 = {}
+local v8 = DataModule()
+local v9 = {}
+local v13 = v1.LocalPlayer
+local v14 = v13.PlayerGui
+local v15 = v14.Tower.Frame
+local v25 = false
+local v26 = false
+local v30 = 0
+local v31 = 0
+v7.InBattle = false
+local v37 = v3.Remotes.Tower
+
+TowerTab:CreateSection("Settings")
+
+local Traits = {}
+for i,v in pairs(TowerConfig.Traits) do
+	if not table.find(Traits, i) then
+        table.insert(Traits, i)
+    end
+end
+
+function Cards(Extra)
+    Extra = Extra or nil
+    local Cards = {}
+    if Extra ~= nil then
+        Cards = {Extra}
+    end
+    for i,v in pairs(CardConfigModule.Packs) do
+        for i,v in pairs(v.List) do
+            if not table.find(Cards, i) then
+                table.insert(Cards, i)
+            end
+        end
+    end
+    return Cards
+end
+
+spawn(function()
+    while task.wait() do
+        pcall(function()
+            local tokenAmount = game:GetService("Players").LocalPlayer.PlayerGui.Traits.Frame.PlayerTokens.Amount.Text
+            -- Note: Rayfield labels don't support dynamic updates
+            -- You could use print() below to log this to console instead
+            -- print("Trait Tokens: "..tokenAmount)
+        end)
+    end
+end)
+
+TowerTab:CreateLabel("Trait Tokens: Check console for live updates")
+
+TowerTab:CreateDropdown({
+   Name = "Select Card",
+   Options = Cards("All"),
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Trait_Card",
+   Callback = function(Value)
+       TraitCard = Value
+   end,
+})
+
+TowerTab:CreateDropdown({
+   Name = "Select Trait",
+   Options = Traits,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Traits_Items",
+   Callback = function(Value)
+       Selected_Traits = Value
+   end,
+})
+
+TowerTab:CreateToggle({
+   Name = "Auto Trait",
+   CurrentValue = false,
+   Flag = "AutoTrait",
+   Callback = function(t)
+       AutoTrait = t
+   end
+})
+
+spawn(function()
+    while task.wait(0.1) do
+        if AutoTrait and TraitCard and Selected_Traits then
+            pcall(function()
+                if table.find(TraitCard, "All") then
+                    for i, v in pairs(Cards()) do
+                        local cardData = DataModule().ReplicatedData.GetData("Cards", v)
+                        local currentTrait = cardData and cardData.Trait
+                        
+                        if not currentTrait or not (table.find(Selected_Traits, currentTrait)) then
+                            game:GetService("ReplicatedStorage").Remotes.Tower:FireServer("Roll", v)
+                            print("Rolling", v, currentTrait)
+                            task.wait(0.005)
+                        end
+                    end
+                else
+                    for i, v in pairs(TraitCard) do
+                        local cardData = DataModule().ReplicatedData.GetData("Cards", v)
+                        local currentTrait = cardData and cardData.Trait
+
+                        if not currentTrait or not (table.find(Selected_Traits, currentTrait)) then
+                            game:GetService("ReplicatedStorage").Remotes.Tower:FireServer("Roll", v)
+                            print("Rolling", v, currentTrait)
+                            task.wait(0.005)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+spawn(function()
+    while task.wait() do
+        if AutoBattle then
+            pcall(function()
+                game:GetService("ReplicatedStorage").Remotes.Tower:FireServer(
+                    "EquipBest"
+                )
+                task.wait(0.1)
+                game:GetService("ReplicatedStorage").Remotes.Tower:FireServer(
+                    "StartTower"
+                )
+                repeat task.wait() until not game:GetService("Players").LocalPlayer.PlayerGui.Tower.Frame.Visible or not AutoBattle
+            end)
+        end
+    end
+end)
+
+spawn(function()
+    while task.wait() do
+        if AutoBattle then
+            pcall(function()
+                local Event = game:GetService("ReplicatedStorage").Remotes.Tower
+                Event:FireServer(
+                    "AttackDone"
+                )
+            end)
+        end
+    end
+end)
+
+function fireproximitypromptfunc(Obj, Amount, Skip, Distance)
+    if Obj.ClassName == "ProximityPrompt" then 
+        Amount = Amount or 1
+        Distance = Distance or 20
+        Obj.MaxActivationDistance = Distance
+        local PromptTime = Obj.HoldDuration
+        if Skip then 
+            Obj.HoldDuration = 0
+        end
+        for i = 1, Amount do 
+            Obj:InputHoldBegin()
+            if not Skip then 
+                wait(Obj.HoldDuration)
+            end
+            Obj:InputHoldEnd()
+        end
+        Obj.HoldDuration = PromptTime
+        Obj.RequiresLineOfSight = false
+    else 
+        error("userdata<ProximityPrompt> expected")
+    end
+end
+
+AutoFarm:CreateSection("Collection")
+
+AutoFarm:CreateToggle({
+   Name = "Auto Collect",
+   CurrentValue = false,
+   Flag = "AutoCollect",
+   Callback = function(t)
+       AutoCollect = t
+   end
+})
+
+AutoFarm:CreateToggle({
+   Name = "Auto Collect Tokens",
+   CurrentValue = false,
+   Flag = "AutoCollect_Tokens",
+   Callback = function(t)
+       AutoCollect_Tokens = t
+   end
+})
+
+AutoFarm:CreateToggle({
+   Name = "Auto Collect Potions/Travel Tokens",
+   CurrentValue = false,
+   Flag = "AutoCollect_Potions_TravelToken",
+   Callback = function(t)
+       AutoCollect_Potions_TravelToken = t
+   end
+})
+
+spawn(function()
+    while task.wait() do
+        if AutoCollect then
+            pcall(function()
+                local Plot, Index = "1", "1"
+                for i,v in pairs(workspace.Plots:GetChildren()) do
+                    Plot = v.Name
+                    for i,v in pairs(workspace.Plots[Plot].Map.Display:GetChildren()) do
+                        if v:IsA("Model") and (v.Name == "Left" or v.Name == "Right") then
+                            for i2,v2 in pairs(v:GetChildren()) do
+                                Index = v2.Name
+                                CardRemote:FireServer(
+                                    "Collect",
+                                    workspace.Plots[GetPlot()].Map.Display[v.Name][Index]
+                                )
+                            end
+                        end
+                    end
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+end)
+
+local Page, Flip = 1, false
+spawn(function()
+    while task.wait() do
+        if AutoCollect then
+            pcall(function()
+                local firstNumber = tonumber(workspace.Plots["1"].Map.Display.Page.Gui.Display.Display.Text:match("^%d+"))
+                if Page >= 12 then
+                    print(Page)
+                    Page = 0
+                    Flip = not Flip
+                end
+
+                if Flip then
+                    CardRemote:FireServer(
+                        "Page",
+                        "LeftArrow"
+                    )
+                else
+                    CardRemote:FireServer(
+                        "Page",
+                        "RightArrow"
+                    )
+                end
+
+                Page = Page + 1
+
+                task.wait(0.05)
+            end)
+        end
+    end
+end)
+
+spawn(function()
+    while task.wait() do
+        if AutoCollect_Tokens then
+            pcall(function()
+                for i,v in pairs(workspace.Items.Tokens.Server:GetChildren()) do
+                    v.CFrame = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame
+                end
+            end)
+        end
+    end
+end)
+
+spawn(function()
+    while task.wait() do
+        if AutoCollect_Potions_TravelToken then
+            pcall(function()
+                for i,v in pairs(workspace.Items.Misc.Collectables:GetChildren()) do
+                    v.CFrame = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame
+                end
+            end)
+        end
+    end
+end)
+
+AutoFarm:CreateSection("Pack Opening")
+
+local Packs = {"All"}
+for i,v in pairs(game:GetService("ReplicatedStorage").Assets.Packs:GetChildren()) do
+    if not table.find(Packs, v.Name) then
+        table.insert(Packs, v.Name)
+    end
+end
+
+local PackRarityMap = {}
+local function GetPackRarity(packName)
+    return PackRarityMap[packName] or "Normal"
+end
+
+local Rarities = {"All", "Normal"}
+local Rarities_AutoPlace = {"Normal"}
+for i,v in pairs(require(game:GetService("ReplicatedStorage").Modules.Config.Core.PackExchange)) do
+    if not table.find(Rarities, i) then
+        table.insert(Rarities, i)
+        table.insert(Rarities_AutoPlace, i)
+    end
+end
+
+AutoFarm:CreateDropdown({
+   Name = "Packs",
+   Options = Packs,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Packs",
+   Callback = function(Value)
+       if Value and table.find(Value, "All") then
+           local packsWithoutAll = {}
+           for _, pack in ipairs(Packs) do
+               if pack ~= "All" then
+                   table.insert(packsWithoutAll, pack)
+               end
+           end
+           Selected_Pack = packsWithoutAll
+       else
+           Selected_Pack = Value
+       end
+   end,
+})
+
+AutoFarm:CreateDropdown({
+   Name = "Rarities",
+   Options = Rarities,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Rarities",
+   Callback = function(Value)
+       Selected_Rarities = Value
+   end,
+})
+
+AutoFarm:CreateSection("Card-Specific Rarities")
+
+AutoFarm:CreateDropdown({
+   Name = "Select Pack for Custom Rarity",
+   Options = Packs,
+   CurrentOption = Packs[2] or "",
+   Flag = "CustomRarityPack",
+   Callback = function(Value)
+       CustomRarityPack = Value
+   end,
+})
+
+AutoFarm:CreateDropdown({
+   Name = "Set Rarity for Pack",
+   Options = Rarities_AutoPlace,
+   CurrentOption = "Normal",
+   Flag = "CustomPackRarity",
+   Callback = function(Value)
+       if CustomRarityPack and CustomRarityPack ~= "All" then
+           PackRarityMap[CustomRarityPack] = Value
+           print("Set " .. CustomRarityPack .. " pack to " .. Value .. " rarity")
+       end
+   end,
+})
+
+AutoFarm:CreateLabel("Rarities set per-pack will override the default rarity setting")
+
+AutoFarm:CreateSection("General Rarities")
+
+AutoFarm:CreateDropdown({
+   Name = "Rarities",
+   Options = Rarities,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Rarities",
+   Callback = function(Value)
+       Selected_Rarities = Value
+   end,
+})
+
+AutoFarm:CreateToggle({
+   Name = "Auto Buy Packs",
+   CurrentValue = false,
+   Flag = "AutoBuy",
+   Callback = function(t)
+       AutoBuy = t
+   end
+})
+
+spawn(function()
+    while task.wait() do
+        if AutoBuy then
+            pcall(function()
+                for i,v in pairs(workspace.Client.Packs:GetChildren()) do
+                    local packName = v:FindFirstChildOfClass("MeshPart").Name
+                    if table.find(Selected_Pack, packName) then
+                            for i2,v2 in pairs(v:GetChildren()) do
+                                for i3,v3 in pairs(v2:GetChildren()) do
+                                    local packRarity = GetPackRarity(packName)
+                                    local rarityToCheck = (PackRarityMap[packName] and {packRarity}) or Selected_Rarities
+                                    
+                                    if v2:FindFirstChildOfClass("Part") then
+                                        if table.find(rarityToCheck, v3.Name) or table.find(rarityToCheck, "All") then
+                                            if DataModule().ReplicatedData.GetData("Cash") > Conversions.BigNumToNumber(v:FindFirstChildOfClass("MeshPart").ConveyorDisplay.Price.Text) then
+                                                CardRemote:FireServer(
+                                                    "BuyPack",
+                                                    v.Name
+                                                )
+                                            end
+                                        end
+                                    else
+                                        local rarityCheck = (PackRarityMap[packName] and packRarity == "Normal") or (not PackRarityMap[packName] and (table.find(rarityToCheck, "Normal") or table.find(rarityToCheck, "All")))
+                                        if rarityCheck then
+                                            if DataModule().ReplicatedData.GetData("Cash") > Conversions.BigNumToNumber(v:FindFirstChildOfClass("MeshPart").ConveyorDisplay.Price.Text) then
+                                                CardRemote:FireServer(
+                                                    "BuyPack",
+                                                    v.Name
+                                                )
+                                            end
+                                        end
+                                    end
+                                end
+                            end
+                    end
+                    task.wait(0.02)
+                end
+            end)
+        end
+    end
+end)
+
+AutoFarm:CreateToggle({
+   Name = "Auto Open Packs",
+   CurrentValue = false,
+   Flag = "AutoOpen",
+   Callback = function(t)
+       AutoOpen = t
+   end
+})
+
+AutoFarm:CreateToggle({
+   Name = "Remove Opening Animation",
+   CurrentValue = false,
+   Flag = "RemoveOpeningAnimation",
+   Callback = function(t)
+       RemoveOpeningAnimation = t
+       if RemoveOpeningAnimation then
+           CardOpening.OpenCard = function() return end
+       else
+           CardOpening.OpenCard = getgenv().OldOpeningAnimation
+       end
+   end
+})
+
+AutoFarm:CreateToggle({
+   Name = "Allow TP",
+   CurrentValue = false,
+   Flag = "PacksTp",
+   Callback = function(t)
+       PacksTp = t
+   end
+})
+
+local Opening = false
+local OldPosition = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame
+spawn(function()
+    while task.wait() do
+        if AutoOpen then
+            pcall(function()
+                for i,v in pairs(workspace.Plots[GetPlot()].Packs:GetChildren()) do
+                    for i,v in pairs(v:GetChildren()) do
+                        if v:FindFirstChildOfClass("ProximityPrompt") and v.PackTimer.Timer.Text == "Ready!" then
+                            if PacksTp then
+                                Opening = true
+                                OldPosition = game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame
+                                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = v.CFrame * CFrame.new(0, 5, 0)
+                                fireproximitypromptfunc(v.ProximityPrompt, 1, true, 9e9)
+                                task.wait(.1)
+                                game.Players.LocalPlayer.Character.HumanoidRootPart.CFrame = OldPosition * CFrame.new(0,1,0)
+                            end
+                            task.wait()
+                            fireproximitypromptfunc(v.ProximityPrompt, 1, true, 9e9)
+                            Opening = false
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+
+local plot = workspace.Plots[GetPlot()]
+local floor = plot.Misc.Floor
+local packs = plot.Packs
+local misc = plot.Misc
+
+local floorSize = floor.Size
+local floorCFrame = floor.CFrame
+
+local spacing = 8
+local centerMultiplier = 0.4
+
+local function isFarFromMisc(pos)
+    for _, obj in pairs(misc:GetChildren()) do
+        if obj ~= floor then
+            if obj:IsA("Model") then
+                local part = obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")
+                if part then
+                    if (part.Position - pos).Magnitude < spacing then
+                        return false
+                    end
+                end
+            elseif obj:IsA("BasePart") then
+                if (obj.Position - pos).Magnitude < spacing then
+                    return false
+                end
+            end
+        end
+    end
+    return true
+end
+
+local function isFarFromPacks(pos)
+    for _, pack in pairs(packs:GetChildren()) do
+        if pack:FindFirstChild("Bottom") then
+            if (pack.Bottom.Position - pos).Magnitude < spacing then
+                return false
+            end
+        end
+    end
+    return true
+end
+
+local function findPosition()
+    local attempts = 0
+
+    while attempts < 150 do
+        attempts += 1
+
+        local x = math.random(
+            -floorSize.X * centerMultiplier,
+             floorSize.X * centerMultiplier
+        )
+
+        local z = math.random(
+            -floorSize.Z * centerMultiplier,
+             floorSize.Z * centerMultiplier
+        )
+
+        local pos = (floorCFrame * CFrame.new(x, 2, z)).Position
+
+        if isFarFromPacks(pos) and isFarFromMisc(pos) then
+            return pos
+        end
+    end
+end
+
+function GetEquipedPack()
+    return game.Players.LocalPlayer.Character.HumanoidRootPart:FindFirstChildOfClass("Model").Name
+end
+
+AutoFarm:CreateSection("Auto Place")
+
+AutoFarm:CreateDropdown({
+   Name = "Auto Equip Pack",
+   Options = Packs,
+   CurrentOption = "",
+   Flag = "Selected_Auto_Pack",
+   Callback = function(Value)
+       Selected_Auto_Pack = Value
+   end,
+})
+
+AutoFarm:CreateDropdown({
+   Name = "Pack Rarity",
+   Options = Rarities_AutoPlace,
+   CurrentOption = "",
+   Flag = "Rarity",
+   Callback = function(Value)
+       Rarity = Value
+   end,
+})
+
+AutoFarm:CreateToggle({
+   Name = "Auto Place Packs",
+   CurrentValue = false,
+   Flag = "AutoPlace",
+   Callback = function(t)
+       AutoPlace = t
+   end
+})
+
+local OldPack = ""
+spawn(function()
+    while task.wait() do
+        if AutoPlace then
+            local success, err = pcall(function()
+                local placePos = findPosition()
+                if placePos then
+                    if Opening then return end
+                    if not player.Character.HumanoidRootPart:FindFirstChild(Rarity == "Normal" and Selected_Auto_Pack or Selected_Auto_Pack.."-"..Rarity) then
+                        CardRemote:FireServer(
+                            "Unequip",
+                            GetEquipedPack()
+                        )
+                        task.wait(0.1)
+                        CardRemote:FireServer(
+                            "Equip",
+                            Rarity == "Normal" and Selected_Auto_Pack or Selected_Auto_Pack.."-"..Rarity
+                        )
+                    end
+                    player.Character.HumanoidRootPart.CFrame = CFrame.new(placePos)
+                    task.wait(0.4)
+                    CardRemote:FireServer("Place", Rarity == "Normal" and Selected_Auto_Pack or Selected_Auto_Pack.."-"..Rarity)
+
+                end
+            end)
+            if not success then
+                warn("AutoPlace: ", err)
+            end
+        end
+    end
+end)
+
+local Gradings = {}
+for i,v in pairs(require(game:GetService("ReplicatedStorage").Modules.Config.Core.Grades).List) do
+    if not table.find(Gradings, v) then
+        table.insert(Gradings, v)
+    end
+end
+
+GradingTab:CreateDropdown({
+   Name = "Select Grade",
+   Options = Gradings,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Grade",
+   Callback = function(Value)
+       Selected_Grade = Value
+   end,
+})
+
+GradingTab:CreateDropdown({
+   Name = "Select Card",
+   Options = Cards("All"),
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Cards",
+   Callback = function(Value)
+       Selected_Card = Value
+   end,
+})
+
+GradingTab:CreateToggle({
+   Name = "Auto Grade",
+   CurrentValue = false,
+   Flag = "AutoGrade",
+   Callback = function(t)
+       AutoGrade = t
+   end
+})
+
+spawn(function()
+    while task.wait() do
+        if AutoGrade then
+            pcall(function()
+                local Cards = DataModule().ReplicatedData.GetData("Cards")
+                if table.find(Selected_Card, "All") then
+                    for i,v in pairs(Cards) do
+                        if not table.find(Selected_Grade, v.Grade) then
+                            game:GetService("ReplicatedStorage").Remotes.Grade:FireServer(
+                                "Roll",
+                                i
+                            )
+                            task.wait(0.05)
+                        end
+                    end
+                else
+                    for i,v in pairs(Selected_Card) do
+                        if v and not table.find(Selected_Grade, DataModule().ReplicatedData.GetData("Cards", v).Grade) then
+                            game:GetService("ReplicatedStorage").Remotes.Grade:FireServer(
+                                "Roll",
+                                v
+                            )
+                            task.wait(0.05)
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+local UpgradeModule = require(game:GetService("ReplicatedStorage").Modules.Config.Core.Upgrades)
+local Upgrades = {}
+for i,v in pairs(UpgradeModule) do
+	if not table.find(Upgrades, i) then
+        table.insert(Upgrades, i)
+    end
+end
+
+UpgradeTab:CreateDropdown({
+   Name = "Select Upgrade",
+   Options = Upgrades,
+   CurrentOption = {},
+   MultipleOptions = true,
+   Flag = "Upgrade",
+   Callback = function(Value)
+       Selected_Upgrade = Value
+   end,
+})
+
+UpgradeTab:CreateToggle({
+   Name = "Auto Upgrade",
+   CurrentValue = false,
+   Flag = "AutoUpgrade",
+   Callback = function(t)
+       AutoUpgrade = t
+   end
+})
+
+spawn(function()
+    while task.wait() do
+        if AutoUpgrade then
+            pcall(function()
+                for i,v in pairs(UpgradeModule) do
+                    if table.find(Selected_Upgrade, i) then
+                        CardRemote:FireServer(
+                            "Upgrade",
+                            i
+                        )
+                    end
+                    task.wait(0.1)
+                end
+            end)
+        end
+    end
+end)
+
+------------------------------------------------------------
+--////////////////////EASTER TAB///////////////////////////--
+------------------------------------------------------------
+
+EasterTab:CreateToggle({
+    Name = "Auto Easter Egg Farm",
+    CurrentValue = false,
+    Flag = "EggAutoFarm",
+    Callback = function(t)
+        EggAutoFarm = t
+    end,
+})
+
+local function FlashSikat(egg)
+    pcall(function()
+        local Root = game.Players.LocalPlayer.Character:WaitForChild("HumanoidRootPart")
+        local originalPos = Root.CFrame
+        local target = egg:IsA("BasePart") and egg
+                    or (egg:IsA("Model") and (egg.PrimaryPart or egg:FindFirstChildWhichIsA("BasePart")))
+        if target and target.Parent then
+            local tag = Instance.new("BoolValue", egg)
+            tag.Name = "ProcessingEgg"
+            Root.CFrame = target.CFrame * CFrame.new(0, 1, 0)
+            task.wait(0.1)
+            CardRemote:FireServer("Collect", egg)
+            firetouchinterest(Root, target, 0)
+            task.wait()
+            firetouchinterest(Root, target, 1)
+            Root.CFrame = originalPos
+        end
+    end)
+end
+
+spawn(function()
+    while true do
+        task.wait(0.5)
+        if EggAutoFarm then
+            for _, v in pairs(workspace:GetDescendants()) do
+                if not EggAutoFarm then break end
+                if v.Name:lower():find("egg") and (v:IsA("Model") or v:IsA("BasePart")) then
+                    if v.Parent and not v:FindFirstChild("ProcessingEgg") then
+                        FlashSikat(v)
+                        task.wait(0.3)
+                    end
+                end
+            end
+        end
+    end
+end)
+
+------------------------------------------------------------
+
+Rayfield:LoadConfiguration()
